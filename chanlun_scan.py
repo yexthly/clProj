@@ -369,12 +369,12 @@ def scan_market(stock_pool: Dict[str, str],
                          key=lambda c: (stock_first_signal[c]["priority"],
                                         stock_first_signal[c].get("signal_date", "")))
 
-    # 取前 top_n 只股票的 code
-    top_codes = set(stock_order[:top_n])
-
-    # 过滤: 只保留 top_codes 中的信号, 按股票分组排序
-    results = [r for r in results if r["code"] in top_codes]
-    results.sort(key=lambda r: (stock_order.index(r["code"]), r["priority"], r.get("signal_date", "")))
+    # top_n == 0 则不限制, 返回全部
+    if top_n > 0:
+        top_codes = set(stock_order[:top_n])
+        results = [r for r in results if r["code"] in top_codes]
+    results.sort(key=lambda r: (stock_order.index(r["code"]) if r["code"] in stock_order else 0,
+                                r["priority"], r.get("signal_date", "")))
 
     return results
 
@@ -472,20 +472,6 @@ def print_results(scan_results: List[Dict], output_file: str = ""):
 
     emit(f"\n  共 {len(stock_map)} 只股票符合缠论买卖点条件")
 
-    # 按信号类型汇总
-    emit(f"\n  [信号类型说明]")
-    arrow_map = {
-        BuySellType.BUY_1: "底背驰反转", BuySellType.BUY_2: "回踩确认", BuySellType.BUY_3: "突破中枢回踩",
-        BuySellType.SELL_1: "顶背驰反转", BuySellType.SELL_2: "反弹不破前高", BuySellType.SELL_3: "跌破中枢反抽",
-    }
-    for sig_type in [BuySellType.BUY_1, BuySellType.BUY_2, BuySellType.BUY_3,
-                     BuySellType.SELL_1, BuySellType.SELL_2, BuySellType.SELL_3]:
-        matched = [r for r in scan_results if r["signal"] == sig_type]
-        if matched:
-            codes = ", ".join(f"{r['code']}({r['name']})" for r in matched)
-            emit(f"    {sig_type.value}: {len(matched)}个 → {codes}")
-            emit(f"      含义: {arrow_map.get(sig_type, '')}")
-
     emit()
     # 写文件
     if output_file:
@@ -535,8 +521,8 @@ def main():
         """,
     )
 
-    parser.add_argument("--top", type=int, default=30,
-                        help="显示前N只股票 (默认30)")
+    parser.add_argument("--top", type=int, default=0,
+                        help="显示前N只 (0=全部)")
     parser.add_argument("--buy", action="store_true",
                         help="仅显示买点信号")
     parser.add_argument("--sell", action="store_true",
