@@ -1,0 +1,22 @@
+# 缓存 & 临时文件
+__pycache__/
+.cache/
+*.pyc
+*.pyo
+
+# 报告输出
+reports/
+*.txt
+
+# IDE & 系统
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Python 虚拟环境
+venv/
+.venv/
+env/
